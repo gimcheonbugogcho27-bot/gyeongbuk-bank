@@ -134,6 +134,8 @@
 
   const won = n => n.toLocaleString() + '원';
   const year = () => Math.floor((S.month - 1) / 12) + 1;
+  // 화면 표시: 시작은 '처음 시작', 한 달이 지날 때마다 1개월차, 2개월차 ... (12번 지나면 12개월차)
+  const mlabel = () => S.month === 1 ? '처음 시작' : (S.month - 1) + '개월차';
   const owedTotal = () => Object.values(S.owed).reduce((a, b) => a + b, 0);
 
   function log(text) {
@@ -150,7 +152,7 @@
 
   function render() {
     document.getElementById('status').textContent =
-      `${S.month}개월차 (${year()}년차) · 매달 용돈 ${won(ALLOWANCE)}`;
+      `${mlabel()} · 매달 용돈 ${won(ALLOWANCE)}`;
     document.getElementById('wallet').textContent = won(S.wallet);
     document.getElementById('checking').textContent = won(S.checking);
     document.getElementById('savings').textContent =
@@ -164,7 +166,7 @@
     document.getElementById('nextBtn').disabled = S.ended;
     document.querySelectorAll('.menu button').forEach(b => { if (b.id !== 'settleBtn') b.disabled = S.ended; });
     document.getElementById('logList').innerHTML = S.logs.map(l =>
-      `<div class="log-item"><span>[${l.month}개월] ${l.text}</span><span class="t">${l.time}</span></div>`).join('')
+      `<div class="log-item"><span>[${l.month === 1 ? '시작' : (l.month - 1) + '개월차'}] ${l.text}</span><span class="t">${l.time}</span></div>`).join('')
       || '<div class="log-item"><span>거래 내역이 없어요</span></div>';
     save();
   }
@@ -450,7 +452,7 @@
     S.yearIncome += ALLOWANCE;
     log(`용돈 +${won(ALLOWANCE)}`);
 
-    const notes = [`📅 ${S.month}개월차가 되었어요!`, `용돈 ${won(ALLOWANCE)}을 받았어요`];
+    const notes = [`📅 ${mlabel()}가 되었어요!`, `용돈 ${won(ALLOWANCE)}을 받았어요`];
 
     if (S.loan > 0) {
       const interest = Math.floor(S.loan * RATE);
