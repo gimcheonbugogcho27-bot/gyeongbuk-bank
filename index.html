@@ -114,6 +114,7 @@
       background: #f6fbff; border-radius: 24px; padding: 16px; margin-bottom: 22px; text-align: left;
     }
     .overlay button { font-size: 20px; padding: 14px 26px; }
+    #popBtns { gap: 12px; }
     .intro-input {
       font: inherit; font-size: 26px; text-align: center; width: 100%; padding: 12px 16px;
       border: 3px solid #ffd6e6; border-radius: 24px; color: var(--ink); background: #fffdf7; outline: none;
@@ -191,6 +192,14 @@
     <input class="intro-input" id="nameInput" maxlength="10" placeholder="이름을 적어주세요">
     <div class="intro-err" id="nameErr"></div>
     <button onclick="saveName()">시작하기</button>
+  </div>
+</div>
+
+<div class="overlay" id="popupOverlay">
+  <div class="card">
+    <h1 id="popTitle"></h1>
+    <div class="detail" id="popText"></div>
+    <div class="btns" id="popBtns"></div>
   </div>
 </div>
 
@@ -303,6 +312,33 @@
 
   function msg(t) { document.getElementById('msg').textContent = t; }
 
+  /* 팝업 창: 제목, 내용, 버튼들 */
+  function showPopup(title, text, buttons) {
+    document.getElementById('popTitle').textContent = title;
+    document.getElementById('popText').textContent = text;
+    const box = document.getElementById('popBtns');
+    box.innerHTML = '';
+    buttons.forEach(([label, fn]) => {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.onclick = () => { hidePopup(); if (fn) fn(); };
+      box.appendChild(b);
+    });
+    document.getElementById('popupOverlay').classList.add('show');
+  }
+  function hidePopup() { document.getElementById('popupOverlay').classList.remove('show'); }
+
+  /* 이번 달 미션 팝업 (이름을 적은 뒤, 한 달이 지난 뒤) */
+  function checkMissionPopup() {
+    if (!S.name || S.ended) return;
+    const i = S.month - 1;
+    const m = MISSIONS[i];
+    if (!m || S.missionDone[i]) return;
+    showPopup(`📜 ${mlabel()} 미션`,
+      `${m.t}\n\n미션을 해내면 ⭐ 성공이에요!`,
+      [[m.btn, () => window[m.go]()], ['나중에 할게요', null]]);
+  }
+
   /* 미션 판정: 이번 달 미션과 같은 일을 하면 성공 */
   function mark(key) {
     const i = S.month - 1;
@@ -310,6 +346,9 @@
     if (!m || m.key !== key || S.missionDone[i]) return;
     S.missionDone[i] = true;
     log(`⭐ 미션 성공: ${m.name}`);
+    showPopup('🎉 미션 성공!',
+      `${m.name}, 잘했어요~!\n\n다른 기능들도 더 둘러봐도 괜찮아요.\n준비가 되면 📅 한 달 지나기를 눌러 주세요~`,
+      [['좋아요!', null]]);
   }
   function missionCount() { return Object.values(S.missionDone).filter(Boolean).length; }
 
@@ -354,6 +393,7 @@
     S.name = v;
     document.getElementById('introOverlay').classList.remove('show');
     render();
+    checkMissionPopup();
   }
   document.getElementById('nameInput').addEventListener('keydown', e => { if (e.key === 'Enter') saveName(); });
   function actions(list) {
@@ -650,6 +690,7 @@
     msg(notes.join('\n'));
     actions([]);
     render();
+    checkMissionPopup();
   }
 
   function resetAll() {
@@ -665,6 +706,7 @@
   render();
   if (S.ended && S.finalMsg) revealFinal();
   else if (!S.name) showIntro();
+  else checkMissionPopup();
 </script>
 </body>
 </html>
