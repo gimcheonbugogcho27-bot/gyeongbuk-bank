@@ -21,11 +21,12 @@
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     .panel { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); border-radius: 16px; padding: 20px; }
     .panel h2 { margin: 0 0 12px; font-size: 18px; text-align: center; color: #333; }
-    .acct { background: #fff; border-radius: 10px; padding: 12px 16px; margin-bottom: 10px;
+    .acct { background: #fff; border-radius: 10px; padding: 10px 14px; margin-bottom: 8px;
       display: flex; justify-content: space-between; font-size: 15px; }
     .acct b { color: #667eea; }
+    .acct.debt b { color: #c0392b; }
     .net { text-align: center; font-size: 22px; font-weight: bold; color: #333; margin-top: 8px; }
-    .msg { white-space: pre-line; font-size: 16px; line-height: 1.6; color: #333; min-height: 70px;
+    .msg { white-space: pre-line; font-size: 16px; line-height: 1.6; color: #333; min-height: 90px;
       margin: 14px 0 6px; text-align: center; }
     .btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
     .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
@@ -34,7 +35,7 @@
     button:hover { background: #5568d3; }
     button.sub { background: #95a5a6; }
     button.sub:hover { background: #7f8c8d; }
-    .menu button { padding: 18px 10px; font-size: 16px; }
+    .menu button { padding: 16px 10px; font-size: 16px; }
     .menu button small { display: block; font-weight: normal; font-size: 12px; opacity: .9; margin-top: 4px; }
     .log { margin-top: 20px; background: #f8f9fa; border-radius: 12px; padding: 14px; max-height: 200px; overflow-y: auto; }
     .log h3 { margin: 0 0 8px; font-size: 16px; }
@@ -61,7 +62,9 @@
       <div class="acct"><span>👛 지갑</span><b id="wallet"></b></div>
       <div class="acct"><span>🏧 통장</span><b id="checking"></b></div>
       <div class="acct"><span>🏦 예금</span><b id="savings"></b></div>
-      <div class="acct"><span>🤝 대출 (빚)</span><b id="loan"></b></div>
+      <div class="acct"><span>🌱 적금</span><b id="inst"></b></div>
+      <div class="acct debt"><span>🤝 대출 (빚)</span><b id="loan"></b></div>
+      <div class="acct debt"><span>💡 미납 공과금 (빚)</span><b id="owed"></b></div>
       <div class="net">순자산: <span id="net"></span></div>
     </section>
 
@@ -76,7 +79,11 @@
     <button onclick="showDeposit()">💰 입금<small>지갑 → 통장</small></button>
     <button onclick="showWithdraw()">🏧 출금<small>통장 → 지갑</small></button>
     <button onclick="showSavings()">🏦 예금<small>3개월 뒤 만기 이자 5%</small></button>
+    <button onclick="showInst()">🌱 적금<small>매달 나눠 넣기, 6번이면 이자 3%</small></button>
     <button onclick="showLoan()">🤝 대출<small>매달 이자 5%가 더해짐</small></button>
+    <button onclick="showTransfer()">📩 송금<small>같은 은행이라 수수료 없음</small></button>
+    <button onclick="showBills()">💡 공과금<small>직접 내야 함, 안 내면 연체료</small></button>
+    <button id="settleBtn" style="display:none" onclick="settle()">🧾 연말정산<small>지난해 공제 받고 환급</small></button>
   </div>
 
   <section class="log">
@@ -86,25 +93,46 @@
 </main>
 
 <script>
-  const ALLOWANCE = 10000;   // 한 달 용돈 (지갑)
-  const RATE = 0.05;         // 예금·대출 이자율 (5%)
-  const MATURITY = 3;        // 예금 만기 (개월)
-  const KEY = 'gyeongbuk-bank-lite-v1';
+  /* ----- 설정값 (사이트에 금액이 없는 항목은 임의로 정함) ----- */
+  const ALLOWANCE = 10000;               // 매달 용돈 (지갑)
+  const RATE = 0.05;                     // 예금·대출 이자 5%
+  const MATURITY = 3;                    // 예금 만기 3개월
+  const INST_AMOUNT = 10000;             // 적금 매달 납입액
+  const INST_COUNT = 6;                  // 적금 납입 횟수
+  const INST_RATE = 0.03;                // 적금 만기 이자 3%
+  const BILLS = { 전기: 8000, 수도: 5000, 가스: 12000 };  // 매달 청구되는 공과금
+  const LATE_FEE = 1000;                 // 공과금 연체료 (미납 상태로 한 달이 지날 때마다)
+  const DEDUCT_RATE = 0.25;              // 연말정산 공제 기준: 총급여의 25% 초과분
+  const REFUND_RATE = 0.15;              // 공제액에 대한 환급률
+  const KEY = 'gyeongbuk-bank-lite-v2';
 
-  const defaults = () => ({ month: 1, wallet: 0, checking: 0, savings: null, loan: 0, logs: [] });
+  const defaults = () => ({
+    month: 1, wallet: 0, checking: 0, savings: null, loan: 0,
+    inst: null,                          // {count, principal, lastMonth}
+    owed: { 전기: 0, 수도: 0, 가스: 0 }, // 미납 공과금
+    yearIncome: 0, yearBills: 0,         // 올해 받은 용돈, 올해 낸 공과금
+    lastYear: null,                      // 지난해 기록 (연말정산용)
+    pendingSettle: 0,                    // 정산 대기 중인 연도 (0이면 없음)
+    logs: []
+  });
   let S = load();
 
   function load() {
     try {
       const raw = localStorage.getItem(KEY);
-      return raw ? Object.assign(defaults(), JSON.parse(raw)) : defaults();
+      if (!raw) return defaults();
+      const d = defaults();
+      const saved = JSON.parse(raw);
+      return Object.assign(d, saved, { owed: Object.assign(d.owed, saved.owed || {}) });
     } catch (e) { return defaults(); }
   }
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 저장 불가 환경 무시 */ }
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 저장 불가 환경은 무시 */ }
   }
 
   const won = n => n.toLocaleString() + '원';
+  const year = () => Math.floor((S.month - 1) / 12) + 1;
+  const owedTotal = () => Object.values(S.owed).reduce((a, b) => a + b, 0);
 
   function log(text) {
     const t = new Date();
@@ -113,23 +141,28 @@
     S.logs = S.logs.slice(0, 10);
   }
 
+  function netWorth() {
+    return S.wallet + S.checking + (S.savings ? S.savings.amount : 0)
+      + (S.inst ? S.inst.principal : 0) - S.loan - owedTotal();
+  }
+
   function render() {
     document.getElementById('status').textContent =
-      `${S.month}개월차 · 환율 없음 · 매달 용돈 ${won(ALLOWANCE)}`;
+      `${S.month}개월차 (${year()}년차) · 매달 용돈 ${won(ALLOWANCE)}`;
     document.getElementById('wallet').textContent = won(S.wallet);
     document.getElementById('checking').textContent = won(S.checking);
     document.getElementById('savings').textContent =
       S.savings ? `${won(S.savings.amount)} (${S.savings.start + MATURITY}개월차 만기)` : '0원';
+    document.getElementById('inst').textContent =
+      S.inst ? `${won(S.inst.principal)} (${S.inst.count}/${INST_COUNT}회)` : '0원';
     document.getElementById('loan').textContent = won(S.loan);
+    document.getElementById('owed').textContent = won(owedTotal());
     document.getElementById('net').textContent = won(netWorth());
+    document.getElementById('settleBtn').style.display = S.pendingSettle ? '' : 'none';
     document.getElementById('logList').innerHTML = S.logs.map(l =>
       `<div class="log-item"><span>[${l.month}개월] ${l.text}</span><span class="t">${l.time}</span></div>`).join('')
       || '<div class="log-item"><span>거래 내역이 없어요</span></div>';
     save();
-  }
-
-  function netWorth() {
-    return S.wallet + S.checking + (S.savings ? S.savings.amount : 0) - S.loan;
   }
 
   function msg(t) { document.getElementById('msg').textContent = t; }
@@ -182,7 +215,7 @@
     render();
   }
 
-  /* 예금: 한 번에 하나만, 만기(3개월) 후 받으면 이자 5% */
+  /* 예금: 한 번에 하나, 3개월 뒤 만기 받으면 이자 5% */
   function showSavings() {
     if (S.savings) {
       const mature = S.month - S.savings.start >= MATURITY;
@@ -195,17 +228,14 @@
       return;
     }
     msg(`🏦 예금\n통장 돈 ${won(10000)}을 3개월 동안 맡겨요`);
-    actions([
-      ['10,000원 맡기기', () => openSavings(10000)],
-      ['처음으로', home, true],
-    ]);
+    actions([['10,000원 맡기기', () => openSavings(10000)], ['처음으로', home, true]]);
   }
   function openSavings(a) {
     if (S.checking < a) return msg('❌ 통장 잔액이 부족해요!');
     S.checking -= a;
     S.savings = { amount: a, start: S.month };
     log(`예금 ${won(a)} (${S.month + MATURITY}개월차 만기)`);
-    msg(`✅ ${won(a)}을 맡겼어요! ${MATURITY}개월 뒤 만기 받기를 눌러주세요`);
+    msg(`✅ ${won(a)}을 맡겼어요! ${MATURITY}개월 뒤 예금 버튼에서 만기 받기를 눌러주세요`);
     render();
     actions([['처음으로', home, true]]);
   }
@@ -229,9 +259,109 @@
     actions([['처음으로', home, true]]);
   }
 
+  /* 적금: 매달 한 번씩 10,000원, 6번 채우면 이자 3% */
+  function showInst() {
+    if (!S.inst) {
+      msg(`🌱 적금\n매달 ${won(INST_AMOUNT)}씩 나눠 넣어요.\n${INST_COUNT}번 넣으면 이자 ${INST_RATE * 100}%를 받아요`);
+      actions([['적금 시작하기', startInst], ['처음으로', home, true]]);
+      return;
+    }
+    const paidThisMonth = S.inst.lastMonth === S.month;
+    msg(`🌱 적금 진행 중\n${S.inst.count}/${INST_COUNT}회 납입 · 원금 ${won(S.inst.principal)}\n` +
+      (paidThisMonth ? '이번 달은 이미 냈어요. 다음 달에 또 넣어요!' : `이번 달 ${won(INST_AMOUNT)}을 넣을 수 있어요`));
+    const list = [];
+    if (!paidThisMonth) list.push([`이번 달 ${won(INST_AMOUNT)} 넣기`, payInst]);
+    list.push(['중도 해지 (이자 없음)', breakInst, true]);
+    list.push(['처음으로', home, true]);
+    actions(list);
+  }
+  function startInst() {
+    S.inst = { count: 0, principal: 0, lastMonth: 0 };
+    log('적금 시작');
+    msg('✅ 적금을 시작했어요! 이번 달 돈을 넣어 볼까요?');
+    render();
+    showInst();
+  }
+  function payInst() {
+    if (S.inst.lastMonth === S.month) return msg('이번 달은 이미 냈어요!');
+    if (S.checking < INST_AMOUNT) return msg('❌ 통장 잔액이 부족해요!');
+    S.checking -= INST_AMOUNT;
+    S.inst.principal += INST_AMOUNT;
+    S.inst.count += 1;
+    S.inst.lastMonth = S.month;
+    log(`적금 납입 ${won(INST_AMOUNT)} (${S.inst.count}/${INST_COUNT}회)`);
+    if (S.inst.count >= INST_COUNT) {
+      const interest = Math.floor(S.inst.principal * INST_RATE);
+      const total = S.inst.principal + interest;
+      S.checking += total;
+      log(`적금 만기 +${won(total)} (이자 ${won(interest)})`);
+      msg(`🎉 ${INST_COUNT}번 모두 넣었어요!\n🎁 이자 ${won(interest)}을 더해 ${won(total)}을 받았어요`);
+      S.inst = null;
+      render();
+      actions([['처음으로', home, true]]);
+      return;
+    }
+    msg(`✅ ${won(INST_AMOUNT)}을 넣었어요! (${S.inst.count}/${INST_COUNT}회)`);
+    render();
+    showInst();
+  }
+  function breakInst() {
+    const a = S.inst.principal;
+    S.checking += a;
+    S.inst = null;
+    log(`적금 중도 해지 ${won(a)} (이자 없음)`);
+    msg(`⚠️ 이자 없이 ${won(a)}을 찾았어요`);
+    render();
+    actions([['처음으로', home, true]]);
+  }
+
+  /* 송금: 같은 은행이라 수수료 없음 */
+  function showTransfer() {
+    msg('📩 송금\n다른 사람에게 돈을 보내요.\n같은 은행이라 수수료가 없어요');
+    actions([
+      ['엄마에게 5,000원', () => transfer('엄마', 5000)],
+      ['친구에게 3,000원', () => transfer('친구', 3000)],
+      ['할머니에게 10,000원', () => transfer('할머니', 10000)],
+      ['처음으로', home, true],
+    ]);
+  }
+  function transfer(who, a) {
+    if (S.checking < a) return msg('❌ 통장 잔액이 부족해요!');
+    S.checking -= a;
+    log(`${who}에게 송금 ${won(a)}`);
+    msg(`✅ ${who}에게 ${won(a)}을 보냈어요!`);
+    render();
+  }
+
+  /* 공과금: 매달 청구되고 직접 내야 함 */
+  function showBills() {
+    const names = Object.keys(S.owed).filter(n => S.owed[n] > 0);
+    if (!names.length) {
+      msg('💡 공과금\n지금 낼 공과금이 없어요. 한 달이 지나면 새 청구서가 와요');
+      actions([['처음으로', home, true]]);
+      return;
+    }
+    msg('💡 공과금\n' + names.map(n => `${n}요금 ${won(S.owed[n])}`).join('\n') +
+      '\n\n안 내고 한 달이 지나면 연체료가 붙어요!');
+    const list = names.map(n => [`${n}요금 내기 (${won(S.owed[n])})`, () => payBill(n)]);
+    list.push(['처음으로', home, true]);
+    actions(list);
+  }
+  function payBill(n) {
+    const a = S.owed[n];
+    if (S.checking < a) return msg(`❌ 통장 잔액이 부족해요! ${n}요금 ${won(a)}이 필요해요`);
+    S.checking -= a;
+    S.yearBills += a;
+    S.owed[n] = 0;
+    log(`${n}요금 납부 ${won(a)}`);
+    msg(`✅ ${n}요금 ${won(a)}을 냈어요!`);
+    render();
+    showBills();
+  }
+
   /* 대출: 빌리면 통장에 들어오고, 매달 이자가 원금에 더해짐 */
   function showLoan() {
-    msg(`🤝 대출\n은행에서 돈을 빌려요.\n매달 이자가 원금에 더해지니 꼭 갚아야 해요!`);
+    msg('🤝 대출\n은행에서 돈을 빌려요.\n매달 이자가 원금에 더해지니 꼭 갚아야 해요!');
     loanButtons();
   }
   function loanButtons() {
@@ -261,19 +391,61 @@
     loanButtons();
   }
 
-  /* 한 달 지나기: 용돈, 예금 만기 확인, 대출 이자 */
+  /* 연말정산: 지난해 공과금 공제 (총급여의 25% 초과분) */
+  function settle() {
+    if (!S.pendingSettle || !S.lastYear) return;
+    const { year: y, income, bills } = S.lastYear;
+    const base = Math.floor(income * DEDUCT_RATE);
+    const deductible = Math.max(0, bills - base);
+    const refund = Math.floor(deductible * REFUND_RATE);
+    S.wallet += refund;
+    log(`${y}년 연말정산 환급 +${won(refund)}`);
+    msg(`🧾 ${y}년 연말정산\n총급여(받은 용돈) ${won(income)}\n공제 기준(25%) ${won(base)}\n공제 대상 공과금 ${won(bills)}\n` +
+      (refund > 0 ? `🎁 환급 ${won(refund)}을 지갑에 받았어요!` : '기준을 넘지 않아 환급이 없어요'));
+    S.pendingSettle = 0;
+    S.lastYear = null;
+    render();
+    actions([['처음으로', home, true]]);
+  }
+
+  /* 한 달 지나기 */
   function nextMonth() {
+    const oldYear = year();
     S.month += 1;
+    if (year() > oldYear) {
+      // 해가 바뀌면 지난해 기록을 정산용으로 넘기고 올해 기록을 새로 시작
+      S.lastYear = { year: oldYear, income: S.yearIncome, bills: S.yearBills };
+      S.yearIncome = 0; S.yearBills = 0;
+      S.pendingSettle = oldYear;
+    }
     S.wallet += ALLOWANCE;
+    S.yearIncome += ALLOWANCE;
     log(`용돈 +${won(ALLOWANCE)}`);
+
+    const notes = [`📅 ${S.month}개월차가 되었어요!`, `용돈 ${won(ALLOWANCE)}을 받았어요`];
+
     if (S.loan > 0) {
       const interest = Math.floor(S.loan * RATE);
       S.loan += interest;
       log(`대출 이자 +${won(interest)}`);
+      notes.push('대출 이자가 원금에 더해졌어요');
     }
-    msg(`📅 ${S.month}개월차가 되었어요!\n용돈 ${won(ALLOWANCE)}을 받았어요` +
-      (S.loan > 0 ? `\n대출 이자가 원금에 더해졌어요` : '') +
-      (S.savings && S.month - S.savings.start >= MATURITY ? `\n예금이 만기가 됐어요. 예금 버튼에서 받아 가세요!` : ''));
+
+    Object.keys(BILLS).forEach(n => {
+      if (S.owed[n] > 0) {
+        S.owed[n] += LATE_FEE;
+        log(`${n}요금 연체료 +${won(LATE_FEE)}`);
+        notes.push(`${n}요금을 안 내서 연체료가 붙었어요`);
+      }
+      S.owed[n] += BILLS[n];
+    });
+    notes.push('새 공과금 청구서가 왔어요');
+
+    if (S.savings && S.month - S.savings.start >= MATURITY) notes.push('예금이 만기가 됐어요! 예금 버튼에서 받아 가세요');
+    if (S.inst && S.inst.lastMonth !== S.month) notes.push('적금을 이번 달에 아직 안 넣었어요');
+    if (S.pendingSettle) notes.push(`${S.pendingSettle}년 연말정산을 할 수 있어요 (🧾 버튼)`);
+
+    msg(notes.join('\n'));
     actions([]);
     render();
   }
@@ -281,7 +453,6 @@
   function resetAll() {
     if (!confirm('처음부터 다시 시작할까요? 지금까지의 기록이 지워져요.')) return;
     S = defaults();
-    try { localStorage.removeItem(KEY); } catch (e) {}
     home();
     render();
   }
