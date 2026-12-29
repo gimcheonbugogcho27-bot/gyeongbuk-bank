@@ -114,6 +114,17 @@
       background: #f6fbff; border-radius: 24px; padding: 16px; margin-bottom: 22px; text-align: left;
     }
     .overlay button { font-size: 20px; padding: 14px 26px; }
+    .intro-input {
+      font: inherit; font-size: 26px; text-align: center; width: 100%; padding: 12px 16px;
+      border: 3px solid #ffd6e6; border-radius: 24px; color: var(--ink); background: #fffdf7; outline: none;
+      margin-bottom: 8px;
+    }
+    .intro-input:focus { border-color: var(--pink); }
+    .intro-err { color: #e0557a; min-height: 24px; font-size: 16px; margin-bottom: 8px; }
+    .owner {
+      display: inline-block; background: #e9fff6; border-radius: 999px; padding: 6px 16px;
+      font-size: 18px; color: var(--ink); margin-bottom: 6px;
+    }
 
   </style>
 </head>
@@ -142,6 +153,7 @@
 
     <section class="panel">
       <h2>🧾 창구</h2>
+      <div id="owner" class="owner" style="display:none"></div>
       <div class="msg" id="msg">원하시는 거래를 선택해주세요</div>
       <div class="btns" id="actions"></div>
     </section>
@@ -162,6 +174,17 @@
     <div id="logList"></div>
   </section>
 </main>
+
+<div class="overlay" id="introOverlay">
+  <div class="card">
+    <h1>👋 안녕하세요~!</h1>
+    <div class="detail" style="text-align:center">경북은행에 오신 걸 환영해요 🎉
+예금주명을 작성해주세요~</div>
+    <input class="intro-input" id="nameInput" maxlength="10" placeholder="이름을 적어주세요">
+    <div class="intro-err" id="nameErr"></div>
+    <button onclick="saveName()">시작하기</button>
+  </div>
+</div>
 
 <div class="overlay" id="finalOverlay">
   <div class="card">
@@ -186,6 +209,7 @@
   const KEY = 'gyeongbuk-bank-lite-v2';
 
   const defaults = () => ({
+    name: '',                            // 예금주명
     month: 1, wallet: 35000, checking: 80000, savings: null, loan: 0,
     inst: null,                          // {count, principal, lastMonth}
     owed: { 전기: 0, 수도: 0, 가스: 0 }, // 미납 공과금
@@ -230,6 +254,9 @@
   function render() {
     document.getElementById('status').textContent =
       `${mlabel()} · 매달 용돈 ${won(ALLOWANCE)}`;
+    const ownerEl = document.getElementById('owner');
+    ownerEl.style.display = S.name ? '' : 'none';
+    ownerEl.textContent = S.name ? `👤 예금주: ${S.name}` : '';
     document.getElementById('wallet').textContent = won(S.wallet);
     document.getElementById('checking').textContent = won(S.checking);
     document.getElementById('savings').textContent =
@@ -248,6 +275,22 @@
   }
 
   function msg(t) { document.getElementById('msg').textContent = t; }
+
+  /* 첫 화면: 예금주명 입력 */
+  function showIntro() {
+    document.getElementById('nameErr').textContent = '';
+    document.getElementById('nameInput').value = '';
+    document.getElementById('introOverlay').classList.add('show');
+    setTimeout(() => document.getElementById('nameInput').focus(), 400);
+  }
+  function saveName() {
+    const v = document.getElementById('nameInput').value.trim();
+    if (!v) { document.getElementById('nameErr').textContent = '예금주명을 적어 주세요!'; return; }
+    S.name = v;
+    document.getElementById('introOverlay').classList.remove('show');
+    render();
+  }
+  document.getElementById('nameInput').addEventListener('keydown', e => { if (e.key === 'Enter') saveName(); });
   function actions(list) {
     const box = document.getElementById('actions');
     box.innerHTML = '';
@@ -478,6 +521,7 @@
     log('1년 체험 종료');
     S.finalTotal = netWorth();
     S.finalMsg =
+      (S.name ? `👤 예금주 ${S.name}\n` : '') +
       `👛 지갑 ${won(S.wallet)}\n` +
       `🏧 통장 ${won(S.checking)}\n` +
       `🏦 예금 ${won(S.savings ? S.savings.amount : 0)}\n` +
@@ -540,11 +584,13 @@
     document.getElementById('finalOverlay').classList.remove('show');
     home();
     render();
+    showIntro();
   }
 
   home();
   render();
   if (S.ended && S.finalMsg) revealFinal();
+  else if (!S.name) showIntro();
 </script>
 </body>
 </html>
