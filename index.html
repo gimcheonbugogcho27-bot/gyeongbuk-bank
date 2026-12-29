@@ -43,6 +43,16 @@
       color: #555; display: flex; justify-content: space-between; }
     .log-item .t { color: #999; font-size: 11px; }
     @media (max-width: 720px) { .grid, .menu { grid-template-columns: 1fr; } }
+    .overlay { position: fixed; inset: 0; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+    .overlay .card { background: #fff; border-radius: 24px; padding: 32px 28px; max-width: 520px; width: 100%;
+      text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+    .overlay h1 { margin: 0 0 8px; font-size: 28px; color: #667eea; }
+    .overlay .label { font-size: 16px; color: #666; margin-top: 12px; }
+    .overlay .big { font-size: 48px; font-weight: bold; color: #333; margin: 8px 0 16px; }
+    .overlay .detail { white-space: pre-line; font-size: 17px; line-height: 1.8; color: #333;
+      background: #f5f7fa; border-radius: 16px; padding: 16px; margin-bottom: 20px; text-align: left; }
+    .overlay button { font-size: 18px; padding: 14px 24px; }
   </style>
 </head>
 <body>
@@ -92,6 +102,16 @@
   </section>
 </main>
 
+<div class="overlay" id="finalOverlay">
+  <div class="card">
+    <h1>🏁 1년 체험 끝!</h1>
+    <div class="label">최종 총자산</div>
+    <div class="big" id="finalTotal"></div>
+    <div class="detail" id="finalDetail"></div>
+    <button onclick="resetAll()">🔄 처음부터 다시 하기</button>
+  </div>
+</div>
+
 <script>
   /* ----- 설정값 (사이트에 금액이 없는 항목은 임의로 정함) ----- */
   const ALLOWANCE = 10000;               // 매달 용돈 (지갑)
@@ -115,6 +135,7 @@
     pendingSettle: 0,                    // 정산 대기 중인 연도 (0이면 없음)
     ended: false,                        // 연말정산 후 게임 종료
     finalMsg: '',                        // 최종 결과 문구 (새로고침 대비)
+    finalTotal: 0,                       // 최종 총자산 (화면 전체 표시용)
     logs: []
   });
   let S = load();
@@ -412,6 +433,7 @@
     log('1년 체험 종료');
 
     const total = netWorth();
+    S.finalTotal = total;
     const savingsAmt = S.savings ? S.savings.amount : 0;
     const instAmt = S.inst ? S.inst.principal : 0;
     S.finalMsg = `🏁 ${y}년 연말정산 끝! 1년 체험이 끝났어요\n` +
@@ -434,6 +456,11 @@
   function revealFinal() {
     msg(S.finalMsg);
     actions([['🔄 처음부터 다시 하기', resetAll, true]]);
+    document.getElementById('finalTotal').textContent = won(S.finalTotal);
+    // 결과 문구에서 총자산 줄은 큰 글씨로 따로 보여주므로 제외
+    document.getElementById('finalDetail').textContent =
+      S.finalMsg.split('\n').filter(l => !l.includes('최종 총자산')).join('\n');
+    document.getElementById('finalOverlay').style.display = 'flex';
   }
 
   /* 한 달 지나기 */
@@ -483,6 +510,7 @@
   function resetAll() {
     if (!confirm('처음부터 다시 시작할까요? 지금까지의 기록이 지워져요.')) return;
     S = defaults();
+    document.getElementById('finalOverlay').style.display = 'none';
     home();
     render();
   }
