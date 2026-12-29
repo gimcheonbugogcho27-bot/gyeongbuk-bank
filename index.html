@@ -3,388 +3,291 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>경북교육은행 체험</title>
+  <title>경북교육은행 체험 (Lite)</title>
   <style>
     * { box-sizing: border-box; }
     body {
-      margin: 0;
-      padding: 20px 0;
+      margin: 0; padding: 20px 0;
       font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif;
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
     }
-    .atm-container {
-      background: white;
-      border-radius: 24px;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-      padding: 24px;
-      max-width: 1100px;
-      width: 92%;
-      margin: 0 auto;
-    }
-    .bank-header {
-      text-align: center;
-      margin-bottom: 24px;
-      padding-bottom: 20px;
-      border-bottom: 3px solid #667eea;
-    }
-    .bank-logo { font-size: 28px; font-weight: bold; color: #667eea; margin-bottom: 8px; }
-    .welcome-text { font-size: 16px; color: #666; }
-
-    .main-content {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 24px;
-      margin-bottom: 24px;
-    }
-    .screen-area {
-      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-      border-radius: 16px;
-      padding: 20px;
-      min-height: 350px;
-      display: flex;
-      flex-direction: column;
-    }
-    .screen-title { font-size: 20px; font-weight: bold; color: #333; margin-bottom: 16px; text-align: center; }
-    .screen-content {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-    }
-    .balance-display {
-      background: white;
-      border-radius: 12px;
-      padding: 20px;
-      margin: 16px 0;
-      width: 100%;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    }
-    .balance-label { font-size: 14px; color: #666; margin-bottom: 8px; }
-    .balance-amount { font-size: 32px; font-weight: bold; color: #667eea; }
-    .sub-balance {
-      font-size: 14px;
-      color: #666;
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid #eee;
-    }
-    .message-box {
-      font-size: 18px;
-      color: #333;
-      line-height: 1.6;
-      padding: 16px;
-      white-space: pre-line;
-    }
-    .action-buttons {
-      display: flex;
-      gap: 12px;
-      margin-top: 16px;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-    .action-btn {
-      background: #667eea;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      padding: 12px 24px;
-      font-size: 14px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .action-btn:hover { background: #5568d3; }
-    .action-btn.secondary { background: #95a5a6; }
-    .action-btn.secondary:hover { background: #7f8c8d; }
-
-    .button-area {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      align-content: start;
-    }
-    .button-area .menu-button:last-child:nth-child(odd) { grid-column: span 2; }
-    .menu-button {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      border: none;
-      border-radius: 12px;
-      padding: 20px;
-      font-size: 16px;
-      font-weight: bold;
-      cursor: pointer;
-      transition: transform 0.2s ease, box-shadow 0.3s ease;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-    }
-    .menu-button:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
-    }
-    .button-icon { font-size: 28px; }
-    .button-desc { font-size: 11px; font-weight: normal; opacity: 0.9; }
-
-    .transaction-log {
-      background: #f8f9fa;
-      border-radius: 12px;
-      padding: 16px;
-      max-height: 200px;
-      overflow-y: auto;
-    }
-    .log-title { font-size: 16px; font-weight: bold; color: #333; margin-bottom: 12px; }
-    .log-item {
-      background: white;
-      border-radius: 8px;
-      padding: 10px;
-      margin-bottom: 8px;
-      font-size: 13px;
-      color: #555;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .log-time { font-size: 11px; color: #999; }
-
-    @media (max-width: 768px) {
-      .main-content { grid-template-columns: 1fr; }
-      .button-area { grid-template-columns: 1fr; }
-      .button-area .menu-button:last-child:nth-child(odd) { grid-column: auto; }
-      .atm-container { padding: 16px; }
-      .bank-logo { font-size: 24px; }
-      .screen-area { min-height: 250px; padding: 12px; }
-    }
+    .app { background: #fff; border-radius: 24px; box-shadow: 0 20px 60px rgba(0,0,0,.3);
+      padding: 24px; max-width: 1000px; width: 92%; }
+    header { text-align: center; padding-bottom: 16px; margin-bottom: 20px; border-bottom: 3px solid #667eea; }
+    .title { font-size: 26px; font-weight: bold; color: #667eea; }
+    .status { margin-top: 8px; color: #555; font-size: 15px; }
+    .toolbar { margin-top: 10px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .panel { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); border-radius: 16px; padding: 20px; }
+    .panel h2 { margin: 0 0 12px; font-size: 18px; text-align: center; color: #333; }
+    .acct { background: #fff; border-radius: 10px; padding: 12px 16px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; font-size: 15px; }
+    .acct b { color: #667eea; }
+    .net { text-align: center; font-size: 22px; font-weight: bold; color: #333; margin-top: 8px; }
+    .msg { white-space: pre-line; font-size: 16px; line-height: 1.6; color: #333; min-height: 70px;
+      margin: 14px 0 6px; text-align: center; }
+    .btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+    button { border: none; border-radius: 10px; padding: 12px 14px; font-size: 15px; font-weight: bold;
+      cursor: pointer; background: #667eea; color: #fff; }
+    button:hover { background: #5568d3; }
+    button.sub { background: #95a5a6; }
+    button.sub:hover { background: #7f8c8d; }
+    .menu button { padding: 18px 10px; font-size: 16px; }
+    .menu button small { display: block; font-weight: normal; font-size: 12px; opacity: .9; margin-top: 4px; }
+    .log { margin-top: 20px; background: #f8f9fa; border-radius: 12px; padding: 14px; max-height: 200px; overflow-y: auto; }
+    .log h3 { margin: 0 0 8px; font-size: 16px; }
+    .log-item { background: #fff; border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; font-size: 13px;
+      color: #555; display: flex; justify-content: space-between; }
+    .log-item .t { color: #999; font-size: 11px; }
+    @media (max-width: 720px) { .grid, .menu { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
-  <main class="atm-container">
-    <header class="bank-header">
-      <div class="bank-logo">🏦 경북교육은행</div>
-      <div class="welcome-text">은행 체험을 시작해보세요!</div>
-    </header>
-
-    <div class="main-content">
-      <section class="screen-area">
-        <h2 class="screen-title">💳 은행에서 할 수 있는 일</h2>
-        <div class="screen-content">
-          <div class="balance-display">
-            <div class="balance-label">내 통장 잔액</div>
-            <div class="balance-amount" id="balanceAmount">50,000원</div>
-            <div class="sub-balance">
-              <div>🏦 맡긴 돈: <span id="savingsAmount">0원</span></div>
-              <div>🤝 빌린 돈: <span id="loanAmount">0원</span></div>
-            </div>
-          </div>
-          <div class="message-box" id="messageBox">원하시는 거래를 선택해주세요</div>
-          <div class="action-buttons" id="actionButtons"></div>
-        </div>
-      </section>
-
-      <section class="button-area">
-        <button class="menu-button" onclick="showDeposit()"><span class="button-icon">💰</span><span>입금하기</span><span class="button-desc">지갑에서 통장으로</span></button>
-        <button class="menu-button" onclick="showWithdraw()"><span class="button-icon">🏧</span><span>출금하기</span><span class="button-desc">통장에서 지갑으로</span></button>
-        <button class="menu-button" onclick="showSavings()"><span class="button-icon">🏦</span><span>예금하기</span><span class="button-desc">은행에 돈 맡기기</span></button>
-        <button class="menu-button" onclick="showTransfer()"><span class="button-icon">📩</span><span>송금하기</span><span class="button-desc">다른 사람에게 보내기</span></button>
-        <button class="menu-button" onclick="showLoan()"><span class="button-icon">🤝</span><span>대출하기</span><span class="button-desc">돈 빌리기/갚기</span></button>
-      </section>
+<main class="app">
+  <header>
+    <div class="title">🏦 경북교육은행 체험 (Lite)</div>
+    <div class="status" id="status"></div>
+    <div class="toolbar">
+      <button onclick="nextMonth()">📅 한 달 지나기</button>
+      <button class="sub" onclick="resetAll()">🔄 처음부터</button>
     </div>
+  </header>
 
-    <section class="transaction-log">
-      <div class="log-title">📋 오늘의 거래 내역</div>
-      <div id="logContainer">
-        <div class="log-item"><span>거래 내역이 여기에 표시됩니다</span><span class="log-time"></span></div>
-      </div>
+  <div class="grid">
+    <section class="panel">
+      <h2>💳 내 계좌</h2>
+      <div class="acct"><span>👛 지갑</span><b id="wallet"></b></div>
+      <div class="acct"><span>🏧 통장</span><b id="checking"></b></div>
+      <div class="acct"><span>🏦 예금</span><b id="savings"></b></div>
+      <div class="acct"><span>🤝 대출 (빚)</span><b id="loan"></b></div>
+      <div class="net">순자산: <span id="net"></span></div>
     </section>
-  </main>
 
-  <script>
-    let balance = 50000;
-    let savings = 0;
-    let loan = 0;
-    let transactions = [];
+    <section class="panel">
+      <h2>🧾 창구</h2>
+      <div class="msg" id="msg">원하시는 거래를 선택해주세요</div>
+      <div class="btns" id="actions"></div>
+    </section>
+  </div>
 
-    function won(n) { return n.toLocaleString() + '원'; }
+  <div class="menu">
+    <button onclick="showDeposit()">💰 입금<small>지갑 → 통장</small></button>
+    <button onclick="showWithdraw()">🏧 출금<small>통장 → 지갑</small></button>
+    <button onclick="showSavings()">🏦 예금<small>3개월 뒤 만기 이자 5%</small></button>
+    <button onclick="showLoan()">🤝 대출<small>매달 이자 5%가 더해짐</small></button>
+  </div>
 
-    function updateDisplay() {
-      document.getElementById('balanceAmount').textContent = won(balance);
-      document.getElementById('savingsAmount').textContent = won(savings);
-      document.getElementById('loanAmount').textContent = won(loan);
+  <section class="log">
+    <h3>📋 거래 내역</h3>
+    <div id="logList"></div>
+  </section>
+</main>
+
+<script>
+  const ALLOWANCE = 10000;   // 한 달 용돈 (지갑)
+  const RATE = 0.05;         // 예금·대출 이자율 (5%)
+  const MATURITY = 3;        // 예금 만기 (개월)
+  const KEY = 'gyeongbuk-bank-lite-v1';
+
+  const defaults = () => ({ month: 1, wallet: 0, checking: 0, savings: null, loan: 0, logs: [] });
+  let S = load();
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      return raw ? Object.assign(defaults(), JSON.parse(raw)) : defaults();
+    } catch (e) { return defaults(); }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* 저장 불가 환경 무시 */ }
+  }
+
+  const won = n => n.toLocaleString() + '원';
+
+  function log(text) {
+    const t = new Date();
+    const time = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+    S.logs.unshift({ text, time, month: S.month });
+    S.logs = S.logs.slice(0, 10);
+  }
+
+  function render() {
+    document.getElementById('status').textContent =
+      `${S.month}개월차 · 환율 없음 · 매달 용돈 ${won(ALLOWANCE)}`;
+    document.getElementById('wallet').textContent = won(S.wallet);
+    document.getElementById('checking').textContent = won(S.checking);
+    document.getElementById('savings').textContent =
+      S.savings ? `${won(S.savings.amount)} (${S.savings.start + MATURITY}개월차 만기)` : '0원';
+    document.getElementById('loan').textContent = won(S.loan);
+    document.getElementById('net').textContent = won(netWorth());
+    document.getElementById('logList').innerHTML = S.logs.map(l =>
+      `<div class="log-item"><span>[${l.month}개월] ${l.text}</span><span class="t">${l.time}</span></div>`).join('')
+      || '<div class="log-item"><span>거래 내역이 없어요</span></div>';
+    save();
+  }
+
+  function netWorth() {
+    return S.wallet + S.checking + (S.savings ? S.savings.amount : 0) - S.loan;
+  }
+
+  function msg(t) { document.getElementById('msg').textContent = t; }
+  function actions(list) {
+    const box = document.getElementById('actions');
+    box.innerHTML = '';
+    list.forEach(([label, fn, sub]) => {
+      const b = document.createElement('button');
+      b.textContent = label;
+      if (sub) b.className = 'sub';
+      b.onclick = fn;
+      box.appendChild(b);
+    });
+  }
+  function home() { msg('원하시는 거래를 선택해주세요'); actions([]); }
+
+  /* 입금: 지갑 → 통장 */
+  function showDeposit() {
+    msg('💰 입금\n지갑에서 통장으로 돈을 넣어요');
+    actions([
+      ['+1,000원', () => deposit(1000)],
+      ['+5,000원', () => deposit(5000)],
+      ['+10,000원', () => deposit(10000)],
+      ['처음으로', home, true],
+    ]);
+  }
+  function deposit(a) {
+    if (S.wallet < a) return msg('❌ 지갑에 돈이 부족해요!');
+    S.wallet -= a; S.checking += a;
+    log(`입금 ${won(a)}`);
+    msg(`✅ ${won(a)}을 통장에 넣었어요!`);
+    render();
+  }
+
+  /* 출금: 통장 → 지갑 */
+  function showWithdraw() {
+    msg('🏧 출금\n통장에서 지갑으로 돈을 꺼내요');
+    actions([
+      ['-1,000원', () => withdraw(1000)],
+      ['-5,000원', () => withdraw(5000)],
+      ['-10,000원', () => withdraw(10000)],
+      ['처음으로', home, true],
+    ]);
+  }
+  function withdraw(a) {
+    if (S.checking < a) return msg('❌ 통장 잔액이 부족해요!');
+    S.checking -= a; S.wallet += a;
+    log(`출금 ${won(a)}`);
+    msg(`✅ ${won(a)}을 지갑으로 꺼냈어요!`);
+    render();
+  }
+
+  /* 예금: 한 번에 하나만, 만기(3개월) 후 받으면 이자 5% */
+  function showSavings() {
+    if (S.savings) {
+      const mature = S.month - S.savings.start >= MATURITY;
+      msg(mature
+        ? `🏦 예금 만기!\n원금 ${won(S.savings.amount)}에 이자가 더해졌어요`
+        : `🏦 예금 중\n${S.savings.start + MATURITY}개월차에 만기가 돼요.\n만기 전에 찾으면 이자가 없어요`);
+      actions(mature
+        ? [['만기 받기', maturity], ['처음으로', home, true]]
+        : [['만기 전 찾기 (이자 없음)', breakSavings], ['처음으로', home, true]]);
+      return;
     }
+    msg(`🏦 예금\n통장 돈 ${won(10000)}을 3개월 동안 맡겨요`);
+    actions([
+      ['10,000원 맡기기', () => openSavings(10000)],
+      ['처음으로', home, true],
+    ]);
+  }
+  function openSavings(a) {
+    if (S.checking < a) return msg('❌ 통장 잔액이 부족해요!');
+    S.checking -= a;
+    S.savings = { amount: a, start: S.month };
+    log(`예금 ${won(a)} (${S.month + MATURITY}개월차 만기)`);
+    msg(`✅ ${won(a)}을 맡겼어요! ${MATURITY}개월 뒤 만기 받기를 눌러주세요`);
+    render();
+    actions([['처음으로', home, true]]);
+  }
+  function maturity() {
+    const interest = Math.floor(S.savings.amount * RATE);
+    const total = S.savings.amount + interest;
+    S.checking += total;
+    log(`예금 만기 +${won(total)} (이자 ${won(interest)})`);
+    msg(`🎁 이자 ${won(interest)}을 더해 ${won(total)}을 받았어요!`);
+    S.savings = null;
+    render();
+    actions([['처음으로', home, true]]);
+  }
+  function breakSavings() {
+    const a = S.savings.amount;
+    S.checking += a;
+    S.savings = null;
+    log(`예금 중도 해지 ${won(a)} (이자 없음)`);
+    msg(`⚠️ 이자 없이 ${won(a)}을 찾았어요`);
+    render();
+    actions([['처음으로', home, true]]);
+  }
 
-    function addLog(message) {
-      const now = new Date();
-      const timeStr = now.getHours().toString().padStart(2, '0') + ':' +
-                      now.getMinutes().toString().padStart(2, '0');
-      transactions.unshift({ message, time: timeStr });
-      if (transactions.length > 10) transactions.pop();
-      document.getElementById('logContainer').innerHTML = transactions.map(t => `
-        <div class="log-item">
-          <span>${t.message}</span>
-          <span class="log-time">${t.time}</span>
-        </div>`).join('');
+  /* 대출: 빌리면 통장에 들어오고, 매달 이자가 원금에 더해짐 */
+  function showLoan() {
+    msg(`🤝 대출\n은행에서 돈을 빌려요.\n매달 이자가 원금에 더해지니 꼭 갚아야 해요!`);
+    loanButtons();
+  }
+  function loanButtons() {
+    const list = [
+      ['10,000원 빌리기', () => borrow(10000)],
+      ['20,000원 빌리기', () => borrow(20000)],
+    ];
+    if (S.loan > 0) list.push(['전액 갚기', repay]);
+    list.push(['처음으로', home, true]);
+    actions(list);
+  }
+  function borrow(a) {
+    S.checking += a; S.loan += a;
+    log(`대출 ${won(a)}`);
+    msg(`✅ ${won(a)}을 빌렸어요!`);
+    render();
+    loanButtons();
+  }
+  function repay() {
+    if (S.loan === 0) return msg('❌ 빌린 돈이 없어요!');
+    if (S.checking < S.loan) return msg(`❌ 통장이 부족해요. 빌린 돈 ${won(S.loan)}이 필요해요`);
+    S.checking -= S.loan;
+    log(`대출 상환 ${won(S.loan)}`);
+    msg(`✅ 빌린 돈 ${won(S.loan)}을 모두 갚았어요!`);
+    S.loan = 0;
+    render();
+    loanButtons();
+  }
+
+  /* 한 달 지나기: 용돈, 예금 만기 확인, 대출 이자 */
+  function nextMonth() {
+    S.month += 1;
+    S.wallet += ALLOWANCE;
+    log(`용돈 +${won(ALLOWANCE)}`);
+    if (S.loan > 0) {
+      const interest = Math.floor(S.loan * RATE);
+      S.loan += interest;
+      log(`대출 이자 +${won(interest)}`);
     }
+    msg(`📅 ${S.month}개월차가 되었어요!\n용돈 ${won(ALLOWANCE)}을 받았어요` +
+      (S.loan > 0 ? `\n대출 이자가 원금에 더해졌어요` : '') +
+      (S.savings && S.month - S.savings.start >= MATURITY ? `\n예금이 만기가 됐어요. 예금 버튼에서 받아 가세요!` : ''));
+    actions([]);
+    render();
+  }
 
-    function showMessage(msg) { document.getElementById('messageBox').textContent = msg; }
-    function clearActions() { document.getElementById('actionButtons').innerHTML = ''; }
+  function resetAll() {
+    if (!confirm('처음부터 다시 시작할까요? 지금까지의 기록이 지워져요.')) return;
+    S = defaults();
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    home();
+    render();
+  }
 
-    function addActionButton(text, onClick, isSecondary = false) {
-      const btn = document.createElement('button');
-      btn.className = 'action-btn' + (isSecondary ? ' secondary' : '');
-      btn.textContent = text;
-      btn.onclick = onClick;
-      document.getElementById('actionButtons').appendChild(btn);
-    }
-
-    function resetScreen() {
-      showMessage('원하시는 거래를 선택해주세요');
-      clearActions();
-    }
-
-    /* 입금 / 출금 */
-    function showDeposit() {
-      showMessage('💰 입금하기\n\n지갑에서 통장으로 돈을 넣어요');
-      clearActions();
-      addActionButton('+1,000원', () => deposit(1000));
-      addActionButton('+5,000원', () => deposit(5000));
-      addActionButton('+10,000원', () => deposit(10000));
-      addActionButton('처음으로', resetScreen, true);
-    }
-
-    function deposit(amount) {
-      balance += amount;
-      updateDisplay();
-      showMessage(`✅ ${won(amount)}이 입금되었습니다!`);
-      addLog(`입금 +${won(amount)}`);
-    }
-
-    function showWithdraw() {
-      showMessage('🏧 출금하기\n\n통장에서 지갑으로 돈을 꺼내요');
-      clearActions();
-      addActionButton('-1,000원', () => withdraw(1000));
-      addActionButton('-5,000원', () => withdraw(5000));
-      addActionButton('-10,000원', () => withdraw(10000));
-      addActionButton('처음으로', resetScreen, true);
-    }
-
-    function withdraw(amount) {
-      if (balance < amount) {
-        showMessage('❌ 잔액이 부족합니다!');
-        return;
-      }
-      balance -= amount;
-      updateDisplay();
-      showMessage(`✅ ${won(amount)}이 출금되었습니다!`);
-      addLog(`출금 -${won(amount)}`);
-    }
-
-    /* 예금 */
-    function showSavings() {
-      showMessage('🏦 예금하기\n\n은행에 돈을 잠시 맡겨두세요');
-      clearActions();
-      addActionButton('은행에 5,000원 맡기기', () => saveToSavings(5000));
-      addActionButton('은행에 10,000원 맡기기', () => saveToSavings(10000));
-      addActionButton('맡긴 돈 찾기', withdrawFromSavings);
-      addActionButton('처음으로', resetScreen, true);
-    }
-
-    function saveToSavings(amount) {
-      if (balance < amount) {
-        showMessage('❌ 통장 잔액이 부족합니다!');
-        return;
-      }
-      balance -= amount;
-      savings += amount;
-      updateDisplay();
-      showMessage(`✅ 은행에 ${won(amount)}을 맡겼어요!`);
-      addLog(`예금(맡김) ${won(amount)}`);
-    }
-
-    function withdrawFromSavings() {
-      if (savings === 0) {
-        showMessage('❌ 은행에 맡긴 돈이 없어요!');
-        return;
-      }
-      const interest = Math.floor(savings * 0.05);
-      const originalAmount = savings;
-      const totalAmount = savings + interest;
-      balance += totalAmount;
-      savings = 0;
-      updateDisplay();
-      showMessage(`✅ 맡긴 돈 ${won(originalAmount)}을 찾았어요!\n🎁 이자 ${won(interest)}이 추가되었어요!\n💰 총 ${won(totalAmount)}을 받았어요`);
-      addLog(`예금 인출 ${won(originalAmount)} (이자 +${won(interest)})`);
-    }
-
-    /* 송금 */
-    function showTransfer() {
-      showMessage('📩 송금하기\n\n다른 사람에게 돈을 보내요');
-      clearActions();
-      addActionButton('엄마에게 5,000원', () => transfer('엄마', 5000));
-      addActionButton('친구에게 3,000원', () => transfer('친구', 3000));
-      addActionButton('할머니에게 10,000원', () => transfer('할머니', 10000));
-      addActionButton('처음으로', resetScreen, true);
-    }
-
-    function transfer(recipient, amount) {
-      if (balance < amount) {
-        showMessage('❌ 잔액이 부족합니다!');
-        return;
-      }
-      balance -= amount;
-      updateDisplay();
-      showMessage(`✅ ${recipient}에게 ${won(amount)}을 보냈어요!`);
-      addLog(`${recipient}에게 송금 ${won(amount)}`);
-    }
-
-    /* 대출 */
-    function updateLoanButtons() {
-      clearActions();
-      addActionButton('10,000원 빌리기', () => takeLoan(10000));
-      addActionButton('20,000원 빌리기', () => takeLoan(20000));
-      if (loan > 0) addActionButton('빌린 돈 갚기', repayLoan);
-      addActionButton('처음으로', resetScreen, true);
-    }
-
-    function showLoan() {
-      showMessage('🤝 대출하기\n\n은행에서 돈을 빌려요 (나중에 꼭 갚아야 해요!)');
-      updateLoanButtons();
-    }
-
-    function takeLoan(amount) {
-      balance += amount;
-      loan += amount;
-      updateDisplay();
-      showMessage(`✅ ${won(amount)}을 빌렸어요!\n나중에 꼭 갚아야 합니다`);
-      addLog(`대출 ${won(amount)}`);
-      updateLoanButtons();
-    }
-
-    function repayLoan() {
-      if (loan === 0) {
-        showMessage('❌ 빌린 돈이 없어요!');
-        return;
-      }
-      const interest = Math.floor(loan * 0.05);
-      const totalRepay = loan + interest;
-      if (balance < totalRepay) {
-        showMessage(`❌ 잔액이 부족해서 갚을 수 없어요!\n빌린 돈 ${won(loan)} + 이자 ${won(interest)} = ${won(totalRepay)}이 필요해요`);
-        return;
-      }
-      balance -= totalRepay;
-      const originalLoan = loan;
-      loan = 0;
-      updateDisplay();
-      showMessage(`✅ 빌린 돈 ${won(originalLoan)}을 모두 갚았어요!\n💸 이자 ${won(interest)}도 함께 냈어요\n💰 총 ${won(totalRepay)}을 갚았어요`);
-      addLog(`대출 상환 ${won(originalLoan)} (이자 +${won(interest)})`);
-      updateLoanButtons();
-    }
-
-    updateDisplay();
-  </script>
+  home();
+  render();
+</script>
 </body>
 </html>
