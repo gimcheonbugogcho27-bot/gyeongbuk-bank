@@ -51,7 +51,7 @@
     <div class="title">🏦 경북교육은행 체험 (Lite)</div>
     <div class="status" id="status"></div>
     <div class="toolbar">
-      <button onclick="nextMonth()">📅 한 달 지나기</button>
+      <button id="nextBtn" onclick="nextMonth()">📅 한 달 지나기</button>
       <button class="sub" onclick="resetAll()">🔄 처음부터</button>
     </div>
   </header>
@@ -113,6 +113,7 @@
     yearIncome: 0, yearBills: 0,         // 올해 받은 용돈, 올해 낸 공과금
     lastYear: null,                      // 지난해 기록 (연말정산용)
     pendingSettle: 0,                    // 정산 대기 중인 연도 (0이면 없음)
+    ended: false,                        // 연말정산 후 게임 종료
     logs: []
   });
   let S = load();
@@ -158,7 +159,9 @@
     document.getElementById('loan').textContent = won(S.loan);
     document.getElementById('owed').textContent = won(owedTotal());
     document.getElementById('net').textContent = won(netWorth());
-    document.getElementById('settleBtn').style.display = S.pendingSettle ? '' : 'none';
+    document.getElementById('settleBtn').style.display = S.pendingSettle && !S.ended ? '' : 'none';
+    document.getElementById('nextBtn').disabled = S.ended;
+    document.querySelectorAll('.menu button').forEach(b => { if (b.id !== 'settleBtn') b.disabled = S.ended; });
     document.getElementById('logList').innerHTML = S.logs.map(l =>
       `<div class="log-item"><span>[${l.month}개월] ${l.text}</span><span class="t">${l.time}</span></div>`).join('')
       || '<div class="log-item"><span>거래 내역이 없어요</span></div>';
@@ -391,25 +394,42 @@
     loanButtons();
   }
 
-  /* 연말정산: 지난해 공과금 공제 (총급여의 25% 초과분) */
+  /* 연말정산: 지난해 공과금 공제 후 게임 종료 */
   function settle() {
-    if (!S.pendingSettle || !S.lastYear) return;
+    if (!S.pendingSettle || !S.lastYear || S.ended) return;
     const { year: y, income, bills } = S.lastYear;
     const base = Math.floor(income * DEDUCT_RATE);
     const deductible = Math.max(0, bills - base);
     const refund = Math.floor(deductible * REFUND_RATE);
     S.wallet += refund;
     log(`${y}년 연말정산 환급 +${won(refund)}`);
-    msg(`🧾 ${y}년 연말정산\n총급여(받은 용돈) ${won(income)}\n공제 기준(25%) ${won(base)}\n공제 대상 공과금 ${won(bills)}\n` +
-      (refund > 0 ? `🎁 환급 ${won(refund)}을 지갑에 받았어요!` : '기준을 넘지 않아 환급이 없어요'));
     S.pendingSettle = 0;
     S.lastYear = null;
+    S.ended = true;
+    log('1년 체험 종료');
+
+    const total = netWorth();
+    const savingsAmt = S.savings ? S.savings.amount : 0;
+    const instAmt = S.inst ? S.inst.principal : 0;
+    msg(`🏁 ${y}년 연말정산 끝! 1년 체험이 끝났어요\n` +
+      `연말정산 환급 ${won(refund)} (공과금 공제 기준 ${won(base)} 넘은 부분)\n` +
+      `──────────────\n` +
+      `👛 지갑 ${won(S.wallet)}\n` +
+      `🏧 통장 ${won(S.checking)}\n` +
+      `🏦 예금 ${won(savingsAmt)}\n` +
+      `🌱 적금 ${won(instAmt)}\n` +
+      `🤝 대출 빚 −${won(S.loan)}\n` +
+      `💡 미납 공과금 −${won(owedTotal())}\n` +
+      `──────────────\n` +
+      `💰 최종 총자산: ${won(total)}`);
+    actions([['🔄 처음부터 다시 하기', resetAll, true]]);
     render();
-    actions([['처음으로', home, true]]);
   }
 
   /* 한 달 지나기 */
   function nextMonth() {
+    if (S.ended) return;
+    if (S.pendingSettle) return msg('🧾 먼저 연말정산을 해주세요! 정산이 끝나면 1년 체험이 끝나요');
     const oldYear = year();
     S.month += 1;
     if (year() > oldYear) {
