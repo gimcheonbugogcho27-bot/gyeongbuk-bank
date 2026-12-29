@@ -61,7 +61,7 @@
       min-height: 90px; margin: 14px 0 8px; text-align: center;
     }
     .btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-    .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 22px; }
+    .menu { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 22px; }
     button {
       border: none; border-radius: 22px; padding: 12px 16px; font: inherit; font-size: 17px;
       cursor: pointer; background: var(--pink); color: #fff;
@@ -72,7 +72,7 @@
     button:disabled { background: #d9d2e6; box-shadow: 0 5px 0 #bdb3d1; cursor: not-allowed; transform: none; }
     button.sub { background: var(--sky); box-shadow: 0 5px 0 #5f9fe0; }
     button.sub:active { box-shadow: 0 1px 0 #5f9fe0; }
-    .menu button { padding: 18px 12px; font-size: 24px; line-height: 1.5; }
+    .menu button { padding: 16px 18px; font-size: 24px; line-height: 1.5; white-space: nowrap; text-align: left; }
     .menu button:nth-child(1) { background: var(--mint); box-shadow: 0 5px 0 #4fb39a; }
     .menu button:nth-child(2) { background: var(--sun); color: var(--ink); box-shadow: 0 5px 0 #d9a93b; }
     .menu button:nth-child(3) { background: var(--lilac); box-shadow: 0 5px 0 #9a78d9; }
@@ -80,7 +80,7 @@
     .menu button:nth-child(5) { background: var(--pink); box-shadow: 0 5px 0 #d96a8c; }
     .menu button:nth-child(6) { background: #ffb38a; box-shadow: 0 5px 0 #d98355; }
     .menu button:nth-child(7) { background: var(--mint); box-shadow: 0 5px 0 #4fb39a; }
-    .menu button small { display: inline; font-size: 18px; opacity: .95; margin-left: 8px; font-family: 'Malgun Gothic', sans-serif; }
+    .menu button small { display: inline; font-size: 18px; opacity: .95; margin-left: 10px; font-family: 'Malgun Gothic', sans-serif; white-space: nowrap; }
     .log {
       margin-top: 22px; background: #fffbe9; border: 3px dashed #ffd166; border-radius: 24px;
       padding: 14px 16px; max-height: 210px; overflow-y: auto;
@@ -91,7 +91,8 @@
       display: flex; justify-content: space-between; box-shadow: 0 2px 0 #f1e6b8;
     }
     .log-item .t { color: #b9a6c9; font-size: 12px; }
-    @media (max-width: 720px) { .grid, .menu { grid-template-columns: 1fr; } .title { font-size: 26px; } }
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } .title { font-size: 26px; }
+      .menu button, .menu button small { white-space: normal; } .menu button { font-size: 20px; } }
 
     /* 결과 창 */
     .overlay {
