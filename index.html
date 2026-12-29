@@ -114,6 +114,7 @@
     lastYear: null,                      // 지난해 기록 (연말정산용)
     pendingSettle: 0,                    // 정산 대기 중인 연도 (0이면 없음)
     ended: false,                        // 연말정산 후 게임 종료
+    finalMsg: '',                        // 최종 결과 문구 (새로고침 대비)
     logs: []
   });
   let S = load();
@@ -411,7 +412,7 @@
     const total = netWorth();
     const savingsAmt = S.savings ? S.savings.amount : 0;
     const instAmt = S.inst ? S.inst.principal : 0;
-    msg(`🏁 ${y}년 연말정산 끝! 1년 체험이 끝났어요\n` +
+    S.finalMsg = `🏁 ${y}년 연말정산 끝! 1년 체험이 끝났어요\n` +
       `연말정산 환급 ${won(refund)} (공과금 공제 기준 ${won(base)} 넘은 부분)\n` +
       `──────────────\n` +
       `👛 지갑 ${won(S.wallet)}\n` +
@@ -421,9 +422,16 @@
       `🤝 대출 빚 −${won(S.loan)}\n` +
       `💡 미납 공과금 −${won(owedTotal())}\n` +
       `──────────────\n` +
-      `💰 최종 총자산: ${won(total)}`);
-    actions([['🔄 처음부터 다시 하기', resetAll, true]]);
+      `💰 최종 총자산: ${won(total)}`;
+    msg('🧾 정산 중이에요...\n잠시만 기다려 주세요');
+    actions([]);
     render();
+    setTimeout(revealFinal, 7000);
+  }
+
+  function revealFinal() {
+    msg(S.finalMsg);
+    actions([['🔄 처음부터 다시 하기', resetAll, true]]);
   }
 
   /* 한 달 지나기 */
@@ -479,6 +487,7 @@
 
   home();
   render();
+  if (S.ended && S.finalMsg) revealFinal();
 </script>
 </body>
 </html>
