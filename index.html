@@ -44,7 +44,9 @@
     .log-item .t { color: #999; font-size: 11px; }
     @media (max-width: 720px) { .grid, .menu { grid-template-columns: 1fr; } }
     .overlay { position: fixed; inset: 0; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+      display: flex; align-items: center; justify-content: center; z-index: 100; padding: 20px;
+      opacity: 0; pointer-events: none; transition: opacity 1.8s ease; }
+    .overlay.show { opacity: 1; pointer-events: auto; }
     .overlay .card { background: #fff; border-radius: 24px; padding: 32px 28px; max-width: 520px; width: 100%;
       text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
     .overlay h1 { margin: 0 0 8px; font-size: 28px; color: #667eea; }
@@ -93,7 +95,6 @@
     <button onclick="showLoan()">🤝 대출<small>매달 이자 5%가 더해짐</small></button>
     <button onclick="showTransfer()">📩 송금<small>같은 은행이라 수수료 없음</small></button>
     <button onclick="showBills()">💡 공과금<small>직접 내야 함, 안 내면 연체료</small></button>
-    <button id="settleBtn" style="display:none" onclick="settle()">🧾 연말정산<small>지난해 공제 받고 환급</small></button>
   </div>
 
   <section class="log">
@@ -122,18 +123,13 @@
   const INST_RATE = 0.03;                // 적금 만기 이자 3%
   const BILLS = { 전기: 8000, 수도: 5000, 가스: 12000 };  // 매달 청구되는 공과금
   const LATE_FEE = 1000;                 // 공과금 연체료 (미납 상태로 한 달이 지날 때마다)
-  const DEDUCT_RATE = 0.25;              // 연말정산 공제 기준: 총급여의 25% 초과분
-  const REFUND_RATE = 0.15;              // 공제액에 대한 환급률
   const KEY = 'gyeongbuk-bank-lite-v2';
 
   const defaults = () => ({
     month: 1, wallet: 35000, checking: 80000, savings: null, loan: 0,
     inst: null,                          // {count, principal, lastMonth}
     owed: { 전기: 0, 수도: 0, 가스: 0 }, // 미납 공과금
-    yearIncome: 0, yearBills: 0,         // 올해 받은 용돈, 올해 낸 공과금
-    lastYear: null,                      // 지난해 기록 (연말정산용)
-    pendingSettle: 0,                    // 정산 대기 중인 연도 (0이면 없음)
-    ended: false,                        // 연말정산 후 게임 종료
+    ended: false,                        // 1년(12개월)이 지나 게임 종료
     finalMsg: '',                        // 최종 결과 문구 (새로고침 대비)
     finalTotal: 0,                       // 최종 총자산 (화면 전체 표시용)
     logs: []
@@ -183,9 +179,8 @@
     document.getElementById('loan').textContent = won(S.loan);
     document.getElementById('owed').textContent = won(owedTotal());
     document.getElementById('net').textContent = won(netWorth());
-    document.getElementById('settleBtn').style.display = S.pendingSettle && !S.ended ? '' : 'none';
     document.getElementById('nextBtn').disabled = S.ended;
-    document.querySelectorAll('.menu button').forEach(b => { if (b.id !== 'settleBtn') b.disabled = S.ended; });
+    document.querySelectorAll('.menu button').forEach(b => { b.disabled = S.ended; });
     document.getElementById('logList').innerHTML = S.logs.map(l =>
       `<div class="log-item"><span>[${l.month === 1 ? '시작' : (l.month - 1) + '개월차'}] ${l.text}</span><span class="t">${l.time}</span></div>`).join('')
       || '<div class="log-item"><span>거래 내역이 없어요</span></div>';
@@ -378,7 +373,6 @@
     const a = S.owed[n];
     if (S.checking < a) return msg(`❌ 통장 잔액이 부족해요! ${n}요금 ${won(a)}이 필요해요`);
     S.checking -= a;
-    S.yearBills += a;
     S.owed[n] = 0;
     log(`${n}요금 납부 ${won(a)}`);
     msg(`✅ ${n}요금 ${won(a)}을 냈어요!`);
@@ -418,65 +412,37 @@
     loanButtons();
   }
 
-  /* 연말정산: 지난해 공과금 공제 후 게임 종료 */
-  function settle() {
-    if (!S.pendingSettle || !S.lastYear || S.ended) return;
-    const { year: y, income, bills } = S.lastYear;
-    const base = Math.floor(income * DEDUCT_RATE);
-    const deductible = Math.max(0, bills - base);
-    const refund = Math.floor(deductible * REFUND_RATE);
-    S.wallet += refund;
-    log(`${y}년 연말정산 환급 +${won(refund)}`);
-    S.pendingSettle = 0;
-    S.lastYear = null;
+  /* 1년(12개월)이 지나면 자동으로 끝: 잠시 뒤 화면이 천천히 나타남 */
+  function endGame() {
     S.ended = true;
     log('1년 체험 종료');
-
-    const total = netWorth();
-    S.finalTotal = total;
-    const savingsAmt = S.savings ? S.savings.amount : 0;
-    const instAmt = S.inst ? S.inst.principal : 0;
-    S.finalMsg = `🏁 ${y}년 연말정산 끝! 1년 체험이 끝났어요\n` +
-      `연말정산 환급 ${won(refund)} (공과금 공제 기준 ${won(base)} 넘은 부분)\n` +
-      `──────────────\n` +
+    S.finalTotal = netWorth();
+    S.finalMsg =
       `👛 지갑 ${won(S.wallet)}\n` +
       `🏧 통장 ${won(S.checking)}\n` +
-      `🏦 예금 ${won(savingsAmt)}\n` +
-      `🌱 적금 ${won(instAmt)}\n` +
+      `🏦 예금 ${won(S.savings ? S.savings.amount : 0)}\n` +
+      `🌱 적금 ${won(S.inst ? S.inst.principal : 0)}\n` +
       `🤝 대출 빚 −${won(S.loan)}\n` +
-      `💡 미납 공과금 −${won(owedTotal())}\n` +
-      `──────────────\n` +
-      `💰 최종 총자산: ${won(total)}`;
-    msg('🧾 정산 중이에요...\n잠시만 기다려 주세요');
+      `💡 미납 공과금 −${won(owedTotal())}`;
+    msg('🌙 1년이 지났어요\n결과를 정리하고 있어요...');
     actions([]);
     render();
-    setTimeout(revealFinal, 7000);
+    setTimeout(revealFinal, 2500);
   }
 
   function revealFinal() {
     msg(S.finalMsg);
     actions([['🔄 처음부터 다시 하기', resetAll, true]]);
     document.getElementById('finalTotal').textContent = won(S.finalTotal);
-    // 결과 문구에서 총자산 줄은 큰 글씨로 따로 보여주므로 제외
-    document.getElementById('finalDetail').textContent =
-      S.finalMsg.split('\n').filter(l => !l.includes('최종 총자산')).join('\n');
-    document.getElementById('finalOverlay').style.display = 'flex';
+    document.getElementById('finalDetail').textContent = S.finalMsg;
+    document.getElementById('finalOverlay').classList.add('show');
   }
 
   /* 한 달 지나기 */
   function nextMonth() {
     if (S.ended) return;
-    if (S.pendingSettle) return msg('🧾 먼저 연말정산을 해주세요! 정산이 끝나면 1년 체험이 끝나요');
-    const oldYear = year();
     S.month += 1;
-    if (year() > oldYear) {
-      // 해가 바뀌면 지난해 기록을 정산용으로 넘기고 올해 기록을 새로 시작
-      S.lastYear = { year: oldYear, income: S.yearIncome, bills: S.yearBills };
-      S.yearIncome = 0; S.yearBills = 0;
-      S.pendingSettle = oldYear;
-    }
     S.wallet += ALLOWANCE;
-    S.yearIncome += ALLOWANCE;
     log(`용돈 +${won(ALLOWANCE)}`);
 
     const notes = [`📅 ${mlabel()}가 되었어요!`, `용돈 ${won(ALLOWANCE)}을 받았어요`];
@@ -500,7 +466,8 @@
 
     if (S.savings && S.month - S.savings.start >= MATURITY) notes.push('예금이 만기가 됐어요! 예금 버튼에서 받아 가세요');
     if (S.inst && S.inst.lastMonth !== S.month) notes.push('적금을 이번 달에 아직 안 넣었어요');
-    if (S.pendingSettle) notes.push(`${S.pendingSettle}년 연말정산을 할 수 있어요 (🧾 버튼)`);
+
+    if (S.month > 12) { endGame(); return; }
 
     msg(notes.join('\n'));
     actions([]);
@@ -510,7 +477,7 @@
   function resetAll() {
     if (!confirm('처음부터 다시 시작할까요? 지금까지의 기록이 지워져요.')) return;
     S = defaults();
-    document.getElementById('finalOverlay').style.display = 'none';
+    document.getElementById('finalOverlay').classList.remove('show');
     home();
     render();
   }
