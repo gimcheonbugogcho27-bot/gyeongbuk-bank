@@ -189,8 +189,8 @@
 
 <div class="overlay" id="introOverlay">
   <div class="card">
-    <h1>👋 안녕하세요~!</h1>
-    <div class="detail" style="text-align:center">경북은행에 오신 걸 환영해요 🎉
+    <h1>✏️ 이름 적기</h1>
+    <div class="detail" style="text-align:center">경북교육은행 예금통장을 만들어요 🎉
 예금주명을 작성해주세요~</div>
     <input class="intro-input" id="nameInput" maxlength="10" placeholder="이름을 적어주세요">
     <div class="intro-err" id="nameErr"></div>
@@ -337,7 +337,7 @@
     const i = S.month - 1;
     const m = MISSIONS[i];
     if (!m || S.missionDone[i]) return;
-    showPopup(`📜 ${mlabel()} 미션`,
+    showPopup(`📜 ${S.month}단계 미션`,
       `${m.t}\n미션을 해내면 ⭐ 성공이에요!`,
       [[m.btn, () => window[m.go]()], ['나중에 할게요', null]]);
   }
@@ -365,7 +365,7 @@
     el.innerHTML = '';
     const title = document.createElement('div');
     title.className = 'title';
-    title.textContent = `📜 이번 달 미션 ${done ? '⭐' : ''}`;
+    title.textContent = `📜 ${S.month}단계 미션 ${done ? '⭐' : ''}`;
     const text = document.createElement('div');
     text.textContent = m.t;
     el.append(title, text);
@@ -381,6 +381,13 @@
       b.onclick = () => window[m.go]();
       el.append(b);
     }
+  }
+
+  /* 처음 들어오면: 인사 팝업 → 이름 입력 → 1단계 미션 */
+  function showGreeting() {
+    showPopup('👋 안녕하세요?',
+      '6학년 여러분, 은행의 기능을 익혀볼게요!\n먼저 이름을 적고 함께 시작해요~',
+      [['좋아요!', showIntro]]);
   }
 
   /* 첫 화면: 예금주명 입력 */
@@ -703,13 +710,13 @@
     document.getElementById('finalOverlay').classList.remove('show');
     home();
     render();
-    showIntro();
+    showGreeting();
   }
 
   home();
   render();
   if (S.ended && S.finalMsg) revealFinal();
-  else if (!S.name) showIntro();
+  else if (!S.name) showGreeting();
   else checkMissionPopup();
 </script>
 </body>
